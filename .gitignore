@@ -1,4 +1,10 @@
-node_modules/
-.runtime/
 *.log
+*.pyc
 .DS_Store
+.env
+.env.*
+.runtime/
+.venv/
+__pycache__/
+dist/*.tmp
+node_modules/
