@@ -554,7 +554,7 @@ textarea:focus {
   border-radius: 999px;
   background: var(--blue-soft);
   color: var(--blue);
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   font-weight: 750;
 }
 
@@ -570,7 +570,7 @@ textarea:focus {
   padding: 0.12rem 0.45rem;
   overflow: hidden;
   border-radius: 999px;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 650;
   line-height: 1.35;
   text-overflow: ellipsis;
@@ -602,13 +602,13 @@ textarea:focus {
 .guest-controls select {
   max-width: 11rem;
   padding: 0.35rem 0.45rem;
-  font-size: 0.76rem;
+  font-size: 0.8rem;
 }
 
 .guest-controls button {
   padding: 0.34rem 0.55rem;
   border-radius: 8px;
-  font-size: 0.74rem;
+  font-size: 0.78rem;
 }
 
 .guest-controls .remove-guest {
@@ -778,7 +778,7 @@ textarea:focus {
 
 .seated-guest-notes {
   color: var(--muted);
-  font-size: 0.7rem;
+  font-size: 0.74rem;
   overflow-wrap: anywhere;
 }
 
@@ -815,7 +815,7 @@ textarea:focus {
   border-radius: 999px;
   background: var(--green-soft);
   color: var(--green);
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   font-weight: 750;
 }
 

@@ -37,8 +37,31 @@
     return String(value).replace(/\s+/g, " ").trim().slice(0, maxLength);
   }
 
+  function optionalText(value, maxLength) {
+    return typeof value === "string" ? cleanText(value, maxLength) : "";
+  }
+
   function parseCapacity(value) {
-    const capacity = Number(value);
+    if (typeof value !== "number" && typeof value !== "string") {
+      throw new Error(
+        "Table capacity must be a whole number between " +
+          MIN_CAPACITY +
+          " and " +
+          MAX_CAPACITY +
+          "."
+      );
+    }
+    const text = typeof value === "string" ? value.trim() : value;
+    if (text === "") {
+      throw new Error(
+        "Table capacity must be a whole number between " +
+          MIN_CAPACITY +
+          " and " +
+          MAX_CAPACITY +
+          "."
+      );
+    }
+    const capacity = Number(text);
     if (
       !Number.isInteger(capacity) ||
       capacity < MIN_CAPACITY ||
@@ -371,6 +394,9 @@
         "Unsupported layout version. This app reads version " + VERSION + " files."
       );
     }
+    if (typeof input.name !== "string") {
+      throw new Error("Layout name is required.");
+    }
     const name = cleanText(input.name, MAX_NAME);
     if (!name) {
       throw new Error("Layout name is required.");
@@ -388,6 +414,9 @@
       if (!table || typeof table !== "object" || Array.isArray(table)) {
         throw new Error("Table " + (index + 1) + " is not a valid object.");
       }
+      if (typeof table.id !== "string") {
+        throw new Error("Table " + (index + 1) + " is missing an id.");
+      }
       const id = cleanText(table.id, 100);
       if (!id) {
         throw new Error("Table " + (index + 1) + " is missing an id.");
@@ -396,6 +425,9 @@
         throw new Error("Duplicate table id: " + id);
       }
       tableIds.add(id);
+      if (typeof table.name !== "string") {
+        throw new Error("Table " + (index + 1) + " is missing a name.");
+      }
       const tableName = cleanText(table.name, MAX_NAME);
       if (!tableName) {
         throw new Error("Table " + (index + 1) + " is missing a name.");
@@ -426,6 +458,9 @@
       if (!guest || typeof guest !== "object" || Array.isArray(guest)) {
         throw new Error("Guest " + (index + 1) + " is not a valid object.");
       }
+      if (typeof guest.id !== "string") {
+        throw new Error("Guest " + (index + 1) + " is missing an id.");
+      }
       const id = cleanText(guest.id, 100);
       if (!id) {
         throw new Error("Guest " + (index + 1) + " is missing an id.");
@@ -434,6 +469,9 @@
         throw new Error("Duplicate guest id: " + id);
       }
       guestIds.add(id);
+      if (typeof guest.name !== "string") {
+        throw new Error("Guest " + (index + 1) + " is missing a name.");
+      }
       const guestName = cleanText(guest.name, MAX_NAME);
       if (!guestName) {
         throw new Error("Guest " + (index + 1) + " is missing a name.");
@@ -450,9 +488,9 @@
       return {
         id: id,
         name: guestName,
-        group: cleanText(guest.group, MAX_GROUP),
-        dietary: cleanText(guest.dietary, MAX_NOTE),
-        accessibility: cleanText(guest.accessibility, MAX_NOTE),
+        group: optionalText(guest.group, MAX_GROUP),
+        dietary: optionalText(guest.dietary, MAX_NOTE),
+        accessibility: optionalText(guest.accessibility, MAX_NOTE),
         tableId: tableId,
       };
     });

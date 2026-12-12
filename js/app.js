@@ -677,6 +677,35 @@
     }
   }
 
+  function capacityWarningFor(tableId) {
+    const status = Seating.getTableStatus(layout, tableId);
+    if (!status || status.overBy <= 0) {
+      return "";
+    }
+    return (
+      " Heads up: " +
+      status.table.name +
+      " is " +
+      status.overBy +
+      " " +
+      (status.overBy === 1 ? "seat" : "seats") +
+      " over capacity."
+    );
+  }
+
+  function conflictSummaryMessage(summary) {
+    if (summary.conflicts <= 0) {
+      return "";
+    }
+    return (
+      " " +
+      summary.conflicts +
+      " " +
+      (summary.conflicts === 1 ? "table is" : "tables are") +
+      " over capacity; review the red warnings."
+    );
+  }
+
   function openGuestDialog(guest) {
     guestFormError.hidden = true;
     guestFormError.textContent = "";
@@ -746,13 +775,35 @@
     try {
       if (guestIdInput.value) {
         const guest = Seating.updateGuest(layout, guestIdInput.value, data);
+        let message = "Updated " + guest.name + ".";
+        let warning = false;
+        if (guest.tableId) {
+          const table = findTable(guest.tableId);
+          message += " Seated at " + table.name + ".";
+          const capacityMessage = capacityWarningFor(guest.tableId);
+          if (capacityMessage) {
+            message += capacityMessage;
+            warning = true;
+          }
+        }
         guestDialog.close();
-        refresh("Updated " + guest.name + ".");
+        refresh(message, warning);
         restoreGuestFocus(guest.id);
       } else {
         const guest = Seating.addGuest(layout, data);
+        let message = "Added " + guest.name + ".";
+        let warning = false;
+        if (guest.tableId) {
+          const table = findTable(guest.tableId);
+          message += " Seated at " + table.name + ".";
+          const capacityMessage = capacityWarningFor(guest.tableId);
+          if (capacityMessage) {
+            message += capacityMessage;
+            warning = true;
+          }
+        }
         guestDialog.close();
-        refresh("Added " + guest.name + ".");
+        refresh(message, warning);
         restoreGuestFocus(guest.id);
       }
     } catch (error) {
@@ -789,8 +840,15 @@
     try {
       if (tableIdInput.value) {
         const table = Seating.updateTable(layout, tableIdInput.value, data);
+        let message = "Updated " + table.name + ".";
+        let warning = false;
+        const capacityMessage = capacityWarningFor(table.id);
+        if (capacityMessage) {
+          message += capacityMessage;
+          warning = true;
+        }
         tableDialog.close();
-        refresh("Updated " + table.name + ".");
+        refresh(message, warning);
         restoreTableFocus(table.id);
       } else {
         const table = Seating.addTable(layout, data);
@@ -985,8 +1043,16 @@
         }
         layout = imported;
         syncLayoutName();
+        const importedSummary = Seating.getSummary(layout);
+        const conflictMessage = conflictSummaryMessage(importedSummary);
         refresh(
-          "Imported " + layout.name + " with " + plural(layout.guests.length, "guest") + "."
+          "Imported " +
+            layout.name +
+            " with " +
+            plural(layout.guests.length, "guest") +
+            "." +
+            conflictMessage,
+          Boolean(conflictMessage)
         );
       } catch (error) {
         announce(error.message, true);

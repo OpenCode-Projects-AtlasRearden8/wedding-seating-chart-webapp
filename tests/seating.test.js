@@ -98,6 +98,12 @@ test("capacity conflicts are flagged without blocking the move", function () {
   assert.equal(conflicts[0].seated, 5);
   assert.equal(conflicts[0].capacity, 4);
   assert.equal(conflicts[0].overBy, 1);
+
+  const summary = Seating.getSummary(layout);
+  assert.equal(summary.conflicts, 1);
+  assert.equal(summary.overCapacitySeats, 1);
+  assert.equal(summary.seated, 5);
+  assert.equal(summary.unseated, 0);
 });
 
 test("table status reports remaining seats, fullness, and overage", function () {
@@ -254,11 +260,37 @@ test("capacity and name validation rejects bad input", function () {
     Seating.addTable(layout, { name: "Patio", capacity: 101 });
   }, /capacity/);
   assert.throws(function () {
+    Seating.addTable(layout, { name: "Patio", capacity: true });
+  }, /capacity/);
+  assert.throws(function () {
     Seating.addGuest(layout, { name: "   " });
   }, /name is required/);
   assert.throws(function () {
     Seating.assignGuest(layout, "missing", null);
   }, /Guest not found/);
+});
+
+test("assigning to a missing table is rejected without changing the guest", function () {
+  const { layout, avery } = makeLayout();
+  assert.throws(function () {
+    Seating.assignGuest(layout, avery.id, "table-missing");
+  }, /Table not found/);
+  assert.equal(avery.tableId, null);
+  assert.throws(function () {
+    Seating.addGuest(layout, { name: "Sam Rivera", tableId: "table-missing" });
+  }, /does not exist/);
+  assert.equal(layout.guests.length, 4);
+});
+
+test("a guest can be created directly at an existing table", function () {
+  const { layout, garden } = makeLayout();
+  const guest = Seating.addGuest(layout, {
+    name: "Sam Rivera",
+    group: "Friends",
+    tableId: garden.id,
+  });
+  assert.equal(guest.tableId, garden.id);
+  assert.equal(Seating.getTableGuests(layout, garden.id).length, 1);
 });
 
 test("JSON export and import round-trip the complete layout", function () {
@@ -359,9 +391,13 @@ test("normalizing a layout drops unknown fields and keeps only serializable data
   const dirty = JSON.parse(Seating.exportJSON(layout)).layout;
   dirty.tables[0].hidden = "nope";
   dirty.guests[0].hidden = "nope";
+  dirty.guests[0].group = 42;
+  dirty.guests[0].dietary = { note: "not a string" };
   const clean = Seating.normalizeLayout(dirty);
   assert.equal("hidden" in clean.tables[0], false);
   assert.equal("hidden" in clean.guests[0], false);
+  assert.equal(clean.guests[0].group, "");
+  assert.equal(clean.guests[0].dietary, "");
   assert.deepEqual(Object.keys(clean).sort(), [
     "guests",
     "name",
@@ -369,4 +405,36 @@ test("normalizing a layout drops unknown fields and keeps only serializable data
     "updatedAt",
     "version",
   ]);
+});
+
+test("normalizeLayout rejects non-string names and non-numeric capacities", function () {
+  const badLayoutName = Seating.createLayout("Test");
+  badLayoutName.name = 42;
+  assert.throws(function () {
+    Seating.normalizeLayout(badLayoutName);
+  }, /Layout name is required/);
+
+  const badCapacity = Seating.createLayout("Test");
+  badCapacity.tables.push({
+    id: "table-1",
+    name: "One",
+    capacity: true,
+    accessible: false,
+  });
+  assert.throws(function () {
+    Seating.normalizeLayout(badCapacity);
+  }, /invalid capacity/);
+
+  const badGuestName = Seating.createLayout("Test");
+  badGuestName.guests.push({
+    id: "guest-1",
+    name: 42,
+    group: "",
+    dietary: "",
+    accessibility: "",
+    tableId: null,
+  });
+  assert.throws(function () {
+    Seating.normalizeLayout(badGuestName);
+  }, /missing a name/);
 });
