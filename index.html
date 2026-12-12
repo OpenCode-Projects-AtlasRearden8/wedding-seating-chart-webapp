@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <meta name="description" content="A local-first wedding seating planner for drag-and-drop tables, dietary and accessibility notes, capacity warnings, printable table cards, and JSON backups.">
+    <title>Table Grace — Local-first wedding seating planner</title>
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="css/styles.css">
+    <script src="js/seating.js" defer></script>
+    <script src="js/app.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to seating chart</a>
+
+    <header class="site-header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">TG</div>
+        <div>
+          <p class="eyebrow">Local-first seating planner</p>
+          <h1>Table Grace</h1>
+        </div>
+      </div>
+      <div class="header-actions" aria-label="Layout actions">
+        <button type="button" id="save-button">Save now</button>
+        <button type="button" id="export-button">Export JSON</button>
+        <button type="button" id="import-button">Import JSON</button>
+        <button type="button" id="print-button">Print cards</button>
+        <button type="button" id="sample-button">Load sample</button>
+        <button type="button" id="new-button" class="danger">New layout</button>
+      </div>
+    </header>
+
+    <main id="main" class="app-shell" tabindex="-1">
+      <section class="layout-bar" aria-labelledby="layout-heading">
+        <div class="layout-name-wrap">
+          <h2 id="layout-heading" class="sr-only">Wedding details</h2>
+          <label class="layout-name-label" for="layout-name">Wedding name</label>
+          <input id="layout-name" type="text" maxlength="120" autocomplete="off">
+        </div>
+        <p id="save-status" class="save-status" role="status" aria-live="polite">Saved locally</p>
+      </section>
+
+      <section class="stats" aria-label="Seating summary">
+        <div class="stat">
+          <span class="stat-label">Guests</span>
+          <strong class="stat-value" id="stat-guests">0</strong>
+          <span class="stat-detail" id="stat-notes">0 with notes</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Seated</span>
+          <strong class="stat-value" id="stat-seated">0</strong>
+          <span class="stat-detail" id="stat-seats">0 seats available</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Unseated</span>
+          <strong class="stat-value" id="stat-unseated">0</strong>
+          <span class="stat-detail">Waiting for a table</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Tables</span>
+          <strong class="stat-value" id="stat-tables">0</strong>
+          <span class="stat-detail" id="stat-stepfree">0 step-free</span>
+        </div>
+        <div class="stat stat-alert" id="conflict-stat">
+          <span class="stat-label">Capacity conflicts</span>
+          <strong class="stat-value" id="stat-conflicts">0</strong>
+          <span class="stat-detail" id="stat-conflict-detail">Every table fits</span>
+        </div>
+      </section>
+
+      <div class="workspace">
+        <section class="panel guests-panel" aria-labelledby="guests-heading">
+          <div class="panel-header">
+            <div>
+              <h2 id="guests-heading">Guests</h2>
+              <p class="panel-subtitle" id="guest-count">0 guests</p>
+            </div>
+            <button type="button" class="primary" id="add-guest-button">Add guest</button>
+          </div>
+
+          <div class="guest-tools">
+            <label class="sr-only" for="guest-search">Search guests</label>
+            <input id="guest-search" type="search" placeholder="Search name, group, or note" autocomplete="off">
+            <div class="filter-row">
+              <div class="compact-field">
+                <label for="status-filter">Status</label>
+                <select id="status-filter">
+                  <option value="all">Everyone</option>
+                  <option value="unseated">Unseated</option>
+                  <option value="seated">Seated</option>
+                </select>
+              </div>
+              <div class="compact-field">
+                <label for="note-filter">Notes</label>
+                <select id="note-filter">
+                  <option value="all">All notes</option>
+                  <option value="dietary">Dietary</option>
+                  <option value="accessibility">Accessibility</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="unseat-drop" id="unseat-drop">
+            <span aria-hidden="true">↩</span> Drop a guest here to unseat
+          </div>
+
+          <p class="empty-state" id="guest-empty" hidden>No guests match this view yet. Add a guest or clear the filters.</p>
+          <ul class="guest-list" id="guest-list" aria-label="Guest list"></ul>
+        </section>
+
+        <section class="panel tables-panel" aria-labelledby="tables-heading">
+          <div class="panel-header">
+            <div>
+              <h2 id="tables-heading">Tables</h2>
+              <p class="panel-subtitle" id="table-count">0 tables</p>
+            </div>
+            <button type="button" class="primary" id="add-table-button">Add table</button>
+          </div>
+
+          <p class="empty-state" id="table-empty" hidden>No tables yet. Add your first table, then drag guests onto it or use the table menu in the guest list.</p>
+          <div class="table-grid" id="table-grid"></div>
+        </section>
+      </div>
+
+      <p class="sr-only" id="live-region" role="status" aria-live="polite"></p>
+    </main>
+
+    <footer class="site-footer">
+      <p><strong>Table Grace</strong> by <strong>Asdale Dynamics, LLC</strong>. Everything stays in this browser — no accounts, no cloud, no tracking.</p>
+      <p>MIT licensed. Back up your layout with <em>Export JSON</em>.</p>
+    </footer>
+
+    <dialog id="guest-dialog" class="dialog" aria-labelledby="guest-dialog-title">
+      <form id="guest-form">
+        <div class="dialog-header">
+          <h2 id="guest-dialog-title">Add guest</h2>
+          <button type="button" class="icon-button" data-close-dialog="guest-dialog" aria-label="Close guest dialog">×</button>
+        </div>
+        <input type="hidden" id="guest-id">
+        <div class="field">
+          <label for="guest-name">Guest name</label>
+          <input id="guest-name" name="name" type="text" maxlength="120" autocomplete="off" required>
+        </div>
+        <div class="field">
+          <label for="guest-group">Group or side <span class="optional">(optional)</span></label>
+          <input id="guest-group" name="group" type="text" maxlength="80" autocomplete="off" placeholder="e.g. College friends, Bride's family">
+        </div>
+        <div class="field">
+          <label for="guest-table">Seat at</label>
+          <select id="guest-table"></select>
+        </div>
+        <div class="field">
+          <label for="guest-dietary">Dietary notes <span class="optional">(optional)</span></label>
+          <textarea id="guest-dietary" name="dietary" rows="2" maxlength="400" placeholder="e.g. Vegetarian, nut allergy, kids meal"></textarea>
+        </div>
+        <div class="field">
+          <label for="guest-accessibility">Accessibility notes <span class="optional">(optional)</span></label>
+          <textarea id="guest-accessibility" name="accessibility" rows="2" maxlength="400" placeholder="e.g. Wheelchair space, low-noise seat, step-free route"></textarea>
+        </div>
+        <p class="form-error" id="guest-form-error" role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button type="button" class="danger" id="guest-delete-button" hidden>Remove guest</button>
+          <span class="spacer"></span>
+          <button type="button" data-close-dialog="guest-dialog">Cancel</button>
+          <button type="submit" class="primary" id="guest-submit">Add guest</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="table-dialog" class="dialog" aria-labelledby="table-dialog-title">
+      <form id="table-form">
+        <div class="dialog-header">
+          <h2 id="table-dialog-title">Add table</h2>
+          <button type="button" class="icon-button" data-close-dialog="table-dialog" aria-label="Close table dialog">×</button>
+        </div>
+        <input type="hidden" id="table-id">
+        <div class="field">
+          <label for="table-name">Table name</label>
+          <input id="table-name" name="name" type="text" maxlength="120" autocomplete="off" required>
+        </div>
+        <div class="field">
+          <label for="table-capacity">Seats</label>
+          <input id="table-capacity" name="capacity" type="number" min="1" max="100" step="1" inputmode="numeric" required>
+        </div>
+        <div class="field checkbox-field">
+          <input id="table-accessible" name="accessible" type="checkbox">
+          <label for="table-accessible">Step-free access to this table</label>
+        </div>
+        <p class="form-hint">Mark a table step-free when a guest can reach it without stairs. Guests keep their own accessibility notes.</p>
+        <p class="form-error" id="table-form-error" role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button type="button" class="danger" id="table-delete-button" hidden>Delete table</button>
+          <span class="spacer"></span>
+          <button type="button" data-close-dialog="table-dialog">Cancel</button>
+          <button type="submit" class="primary" id="table-submit">Add table</button>
+        </div>
+      </form>
+    </dialog>
+
+    <input type="file" id="import-file" accept="application/json,.json" hidden>
+
+    <div class="toast" id="toast" aria-hidden="true" hidden></div>
+
+    <section class="print-area" id="print-area" aria-hidden="true"></section>
+  </body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "name": "table-grace",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A local-first wedding seating planner with drag-and-drop tables, dietary and accessibility notes, capacity warnings, printable table cards, and JSON backups.",
+  "license": "MIT",
+  "author": "Asdale Dynamics, LLC",
+  "scripts": {
+    "start": "node scripts/serve.js",
+    "test": "node --test tests/seating.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
